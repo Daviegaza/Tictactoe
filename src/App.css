@@ -1,0 +1,164 @@
+/* ─── App.css — App shell layout & top-level overrides ─── */
+
+.app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 20% 50%, rgba(20, 20, 80, 0.4) 0%, transparent 60%),
+              radial-gradient(ellipse at 80% 20%, rgba(60, 0, 80, 0.3) 0%, transparent 50%),
+              #04040f;
+}
+
+/* Scanline overlay for CRT effect */
+.app::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* Vignette */
+.app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 60%, rgba(0,0,0,0.5) 100%);
+  pointer-events: none;
+  z-index: 9998;
+}
+
+/* Ambient background blobs */
+.bg-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.07;
+  pointer-events: none;
+  animation: blobDrift 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.bg-blob--1 {
+  width: 650px;
+  height: 650px;
+  top: -200px;
+  left: -150px;
+  background: radial-gradient(circle, #3355ff 0%, #1122aa 100%);
+  animation-delay: 0s;
+  animation-duration: 16s;
+}
+
+.bg-blob--2 {
+  width: 550px;
+  height: 550px;
+  bottom: -120px;
+  right: -100px;
+  background: radial-gradient(circle, #ff2266 0%, #880033 100%);
+  animation-delay: -5s;
+  animation-duration: 13s;
+}
+
+.bg-blob--3 {
+  width: 450px;
+  height: 450px;
+  top: 35%;
+  left: 38%;
+  background: radial-gradient(circle, #00ffcc 0%, #005544 100%);
+  animation-delay: -10s;
+  animation-duration: 18s;
+}
+
+@keyframes blobDrift {
+  0%,100% { transform: translate(0, 0) scale(1) rotate(0deg); }
+  25%      { transform: translate(30px, -40px) scale(1.06) rotate(3deg); }
+  50%      { transform: translate(-20px, 25px) scale(0.94) rotate(-2deg); }
+  75%      { transform: translate(15px, 10px) scale(1.02) rotate(1deg); }
+}
+
+/* Game layout wrapper */
+.game-layout {
+  display: flex;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+  z-index: 1;
+}
+
+/* Canvas area */
+.canvas-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.canvas-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border-bottom: 1px solid rgba(100, 120, 255, 0.2);
+  background: rgba(4, 4, 20, 0.7);
+  backdrop-filter: blur(16px);
+  flex-shrink: 0;
+  z-index: 2;
+}
+
+.canvas-level-badge {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+}
+
+.back-btn {
+  font-family: 'Orbitron', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.18em;
+  color: rgba(180, 190, 255, 0.5);
+  background: none;
+  border: 1px solid rgba(100, 120, 255, 0.2);
+  border-radius: 6px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  text-transform: uppercase;
+}
+
+.back-btn:hover {
+  color: #e0e8ff;
+  border-color: rgba(100, 120, 255, 0.5);
+  background: rgba(100, 120, 255, 0.08);
+  box-shadow: 0 0 12px rgba(100, 120, 255, 0.12);
+}
+
+.game-canvas {
+  flex: 1;
+  width: 100%;
+  display: block;
+}
+
+/* ── Responsive ─────────────────────────────────── */
+@media (max-width: 768px) {
+  .canvas-header { padding: 10px 14px; }
+  .back-btn { font-size: 0.55rem; padding: 5px 10px; }
+}
+
+@media (max-width: 500px) {
+  .game-layout { flex-direction: column; }
+}
