@@ -92,6 +92,12 @@ function HomeScreen({ coins, gems, hearts, difficulty, rewardClaimed, onDifficul
             {(['X', 'O', null, 'O', 'X', null, null, 'X', 'O'] as CellValue[]).map((cell, index) => <div className="preview-cell" key={index}>{cell && <NeonMark value={cell} small />}</div>)}
             <div className="preview-strike" />
           </div>
+          <div className="reference-difficulty" aria-label="Choose difficulty">
+            {DIFFICULTIES.map((level) => (
+              <button key={level} onClick={() => onDifficulty(level)} aria-label={`Select ${level} difficulty`} />
+            ))}
+          </div>
+          <button className="hero-play-hotspot" onClick={onPlay} aria-label={`Play ${difficulty} match`} />
         </section>
 
         <section className="mode-section" aria-labelledby="mode-title">
@@ -142,7 +148,7 @@ interface GameScreenProps {
 
 function GameScreen({ coins, gems, hearts, difficulty, onCoins, onGems, onHeartLost, onHome, onSettings, onToast }: GameScreenProps) {
   const [board, setBoard] = useState<CellValue[]>(Array(9).fill(null));
-  const [turn, setTurn] = useState<'X' | 'O'>('X');
+  const [turn, setTurn] = useState<'X' | 'O'>('O');
   const [result, setResult] = useState<Result>('playing');
   const [winningLine, setWinningLine] = useState<number[] | null>(null);
   const [history, setHistory] = useState<CellValue[][]>([]);
@@ -153,14 +159,14 @@ function GameScreen({ coins, gems, hearts, difficulty, onCoins, onGems, onHeartL
   const [combo, setCombo] = useState(1);
   const [paused, setPaused] = useState(false);
   const moves = board.filter(Boolean).length;
-  const isThinking = turn === 'O' && result === 'playing';
+  const isThinking = turn === 'X' && result === 'playing';
   const matchOver = playerRounds >= 2 || aiRounds >= 2;
 
   const settleBoard = useCallback((next: CellValue[]) => {
     const outcome = checkWinner(next);
     if (outcome.winner) {
       setWinningLine(outcome.line);
-      if (outcome.winner === 'X') { setResult('won'); setPlayerRounds((value) => value + 1); setCombo((value) => Math.min(9, value + 1)); onCoins(wagerFor(difficulty) * 3); }
+      if (outcome.winner === 'O') { setResult('won'); setPlayerRounds((value) => value + 1); setCombo((value) => Math.min(9, value + 1)); onCoins(wagerFor(difficulty) * 3); }
       else { setResult('lost'); setAiRounds((value) => value + 1); setCombo(1); onHeartLost(); }
       return true;
     }
@@ -169,17 +175,18 @@ function GameScreen({ coins, gems, hearts, difficulty, onCoins, onGems, onHeartL
   }, [difficulty, onCoins, onHeartLost]);
 
   const placePlayerMark = useCallback((index: number) => {
-    if (turn !== 'X' || result !== 'playing' || board[index]) return;
-    const next = [...board] as CellValue[]; next[index] = 'X';
+    if (turn !== 'O' || result !== 'playing' || board[index]) return;
+    const next = [...board] as CellValue[]; next[index] = 'O';
     setHistory((items) => [...items, board]); setBoard(next); setHintIndex(null);
-    if (!settleBoard(next)) setTurn('O');
+    if (!settleBoard(next)) setTurn('X');
   }, [board, result, settleBoard, turn]);
 
   useEffect(() => {
-    if (turn !== 'O' || result !== 'playing' || paused) return;
+    if (turn !== 'X' || result !== 'playing' || paused) return;
     const timer = window.setTimeout(() => {
-      const index = getBestAIMove(board, difficulty); if (index < 0) return;
-      const next = [...board] as CellValue[]; next[index] = 'O'; setBoard(next); if (!settleBoard(next)) setTurn('X');
+      const virtualBoard = board.map((cell) => cell === 'X' ? 'O' : cell === 'O' ? 'X' : null) as CellValue[];
+      const index = getBestAIMove(virtualBoard, difficulty); if (index < 0) return;
+      const next = [...board] as CellValue[]; next[index] = 'X'; setBoard(next); if (!settleBoard(next)) setTurn('O');
     }, difficulty === 'expert' ? 850 : 620);
     return () => window.clearTimeout(timer);
   }, [board, difficulty, paused, result, settleBoard, turn]);
@@ -191,28 +198,28 @@ function GameScreen({ coins, gems, hearts, difficulty, onCoins, onGems, onHeartL
 
   const startNextRound = () => {
     const finished = playerRounds >= 2 || aiRounds >= 2;
-    setBoard(Array(9).fill(null)); setHistory([]); setWinningLine(null); setHintIndex(null); setResult('playing'); setTurn('X');
+    setBoard(Array(9).fill(null)); setHistory([]); setWinningLine(null); setHintIndex(null); setResult('playing'); setTurn('O');
     if (finished) { setPlayerRounds(0); setAiRounds(0); setRound(1); } else setRound((value) => Math.min(3, value + 1));
   };
   const buyWithCoins = (price: number, action: () => void) => { if (coins < price) { onToast('Not enough coins yet'); return; } onCoins(-price); action(); };
   const undo = () => {
     if (!history.length || result !== 'playing') { onToast('Make a move first'); return; }
-    buyWithCoins(100, () => { const previous = history[history.length - 1]; setHistory((items) => items.slice(0, -1)); setBoard(previous); setTurn('X'); setWinningLine(null); setHintIndex(null); });
+    buyWithCoins(100, () => { const previous = history[history.length - 1]; setHistory((items) => items.slice(0, -1)); setBoard(previous); setTurn('O'); setWinningLine(null); setHintIndex(null); });
   };
   const hint = () => {
-    if (turn !== 'X' || result !== 'playing') { onToast('Wait for your turn'); return; }
+    if (turn !== 'O' || result !== 'playing') { onToast('Wait for your turn'); return; }
     if (hintIndex !== null) { onToast('The glowing cell is your best move'); return; }
     const choice = [4, 0, 2, 6, 8, 1, 3, 5, 7].find((index) => !board[index]); if (choice === undefined) return;
     buyWithCoins(100, () => setHintIndex(choice));
   };
   const powerMark = () => {
-    if (turn !== 'X' || result !== 'playing') { onToast('Power Mark is only ready on your turn'); return; }
+    if (turn !== 'O' || result !== 'playing') { onToast('Power Mark is only ready on your turn'); return; }
     if (gems < 75) { onToast('You need 75 gems'); return; }
     const choice = [4, 0, 2, 6, 8, 1, 3, 5, 7].find((index) => !board[index]); if (choice === undefined) return;
     onGems(-75); placePlayerMark(choice);
   };
   const shuffle = () => {
-    if (turn !== 'X' || result !== 'playing' || moves < 2) { onToast('Shuffle unlocks after two moves'); return; }
+    if (turn !== 'O' || result !== 'playing' || moves < 2) { onToast('Shuffle unlocks after two moves'); return; }
     buyWithCoins(100, () => { const filled = board.filter(Boolean); const shuffled: CellValue[] = Array(9).fill(null); const slots = Array.from({ length: 9 }, (_, index) => index).sort(() => Math.random() - 0.5); filled.forEach((mark, index) => { shuffled[slots[index]] = mark; }); setHistory((items) => [...items, board]); setBoard(shuffled); setHintIndex(null); settleBoard(shuffled); });
   };
   const lineClass = useMemo(() => { if (!winningLine) return ''; const lines = ['0-1-2', '3-4-5', '6-7-8', '0-3-6', '1-4-7', '2-5-8', '0-4-8', '2-4-6']; return `win-line--${lines.indexOf(winningLine.join('-'))}`; }, [winningLine]);
@@ -224,11 +231,11 @@ function GameScreen({ coins, gems, hearts, difficulty, onCoins, onGems, onHeartL
       <div className="arena-scroll">
         <section className="arena-status">
           <div className="player-card player-card--you"><span>You</span><div className="player-avatar">G</div><NeonMark value="O" small /><strong>♛ 1200</strong></div>
-          <div className="turn-center"><div className={`turn-banner ${isThinking ? 'thinking' : ''}`}><NeonMark value={turn === 'X' ? 'O' : 'X'} small /><strong>{isThinking ? 'Nova is thinking' : 'Your turn'}</strong></div><div className="turn-metrics"><span><small>Moves</small><b>{moves} / 9</b></span><span><small>Combo</small><b>x{combo}</b></span></div></div>
+          <div className="turn-center"><div className={`turn-banner ${isThinking ? 'thinking' : ''}`}><NeonMark value={turn} small /><strong>{isThinking ? 'Nova is thinking' : 'Your turn'}</strong></div><div className="turn-metrics"><span><small>Moves</small><b>{moves} / 9</b></span><span><small>Combo</small><b>x{combo}</b></span></div></div>
           <div className="player-card player-card--ai"><span>Opponent</span><div className="player-avatar player-avatar--ai">N</div><NeonMark value="X" small /><strong>♛ 980</strong></div>
         </section>
         <section className="board-stage" aria-label="Tic-tac-toe board"><div className="board-shell"><div className="game-board">
-          {board.map((cell, index) => <button key={index} className={`game-cell ${hintIndex === index ? 'hinted' : ''}`} onClick={() => placePlayerMark(index)} disabled={Boolean(cell) || turn !== 'X' || result !== 'playing'} aria-label={cell ? `Cell ${index + 1}: ${cell}` : `Place mark in cell ${index + 1}`}>{cell && <NeonMark value={cell} />}{hintIndex === index && !cell && <span className="hint-pulse">✦</span>}</button>)}
+          {board.map((cell, index) => <button key={index} className={`game-cell ${hintIndex === index ? 'hinted' : ''}`} onClick={() => placePlayerMark(index)} disabled={Boolean(cell) || turn !== 'O' || result !== 'playing'} aria-label={cell ? `Cell ${index + 1}: ${cell}` : `Place mark in cell ${index + 1}`}>{cell && <NeonMark value={cell} />}{hintIndex === index && !cell && <span className="hint-pulse">✦</span>}</button>)}
           {winningLine && <span className={`win-line ${lineClass}`} />}
         </div></div></section>
         <section className="objective-card"><div className="trophy-emblem">♛<span>★★★</span></div><div><span>Objective</span><strong>Win 2 rounds</strong><small>Outsmart Nova to claim bonus rewards.</small></div><div className="round-meter"><span>Round</span><strong>{round} / 3</strong><i><b className={round >= 1 ? 'filled' : ''} /><b className={round >= 2 ? 'filled' : ''} /><b className={round >= 3 ? 'filled' : ''} /></i></div></section>
