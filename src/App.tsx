@@ -19,6 +19,17 @@ function ShellButton({ label, className, onClick }: ShellButtonProps) {
   return <button className={`shell-hotspot ${className}`} onClick={onClick} aria-label={label} />;
 }
 
+function ArcadeFx({ variant }: { variant: 'home' | 'game' }) {
+  return (
+    <div className={`arcade-fx arcade-fx--${variant}`} aria-hidden="true">
+      <div className="energy-sweep" />
+      <div className="particle-field">
+        {Array.from({ length: 12 }, (_, index) => <i key={index} />)}
+      </div>
+    </div>
+  );
+}
+
 interface HomeProps {
   onPlay: () => void;
   onSettings: () => void;
@@ -27,8 +38,9 @@ interface HomeProps {
 
 function Home({ onPlay, onSettings, onFeature }: HomeProps) {
   return (
-    <main className="screen-stage" aria-label="Tic Tac Toe home">
+    <main className="screen-stage screen-stage--home" aria-label="Tic Tac Toe home">
       <div className="reference-shell home-shell">
+        <ArcadeFx variant="home" />
         <ShellButton label="Open settings" className="home-settings" onClick={onSettings} />
         <ShellButton label="Play classic against Nova AI" className="home-play" onClick={onPlay} />
         <ShellButton label="Classic mode" className="mode-classic" onClick={onPlay} />
@@ -205,8 +217,9 @@ function Game({ coins, gems, onCoins, onGems, onLoseHeart, onHome, onSettings, o
   }, [winningLine]);
 
   return (
-    <main className="screen-stage" aria-label="Tic Tac Toe match">
-      <div className="reference-shell game-shell">
+    <main className="screen-stage screen-stage--game" aria-label="Tic Tac Toe match">
+      <div className={`reference-shell game-shell game-shell--${result} ${aiThinking ? 'game-shell--thinking' : ''}`}>
+        <ArcadeFx variant="game" />
         <ShellButton label="Return home" className="game-home" onClick={onHome} />
         <ShellButton label="Open settings" className="game-settings" onClick={onSettings} />
 
@@ -217,11 +230,11 @@ function Game({ coins, gems, onCoins, onGems, onLoseHeart, onHome, onSettings, o
         <div className="live-metric live-moves"><small>Moves</small><strong>{moves} / 9</strong></div>
         <div className="live-metric live-combo"><small>Combo</small><strong>x{combo}</strong></div>
 
-        <div className="live-board" aria-label="Playable tic-tac-toe board">
+        <div className={`live-board ${aiThinking ? 'live-board--thinking' : ''} ${winningLine ? 'live-board--winner' : ''}`} aria-label="Playable tic-tac-toe board">
           {board.map((cell, index) => (
             <button
               key={index}
-              className={`live-cell ${hintIndex === index ? 'live-cell--hint' : ''}`}
+              className={`live-cell live-cell-${index} ${hintIndex === index ? 'live-cell--hint' : ''}`}
               onClick={() => placePlayerMark(index)}
               disabled={Boolean(cell) || turn !== 'O' || result !== 'playing'}
               aria-label={cell ? `Cell ${index + 1}: ${cell}` : `Place O in cell ${index + 1}`}
